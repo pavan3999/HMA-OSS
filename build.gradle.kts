@@ -70,7 +70,18 @@ val gitVersionName: String get() {
     }
 }
 
-val gitCommitCount = "git rev-list refs/remotes/origin/master --count".execute().toInt()
+// Upstream counts commits on origin/master; forks may have renamed that branch (e.g. main).
+fun gitRefExists(ref: String): Boolean = try {
+    "git rev-parse --verify --quiet $ref".execute()
+    true
+} catch (_: Throwable) {
+    false
+}
+
+val gitBaseRef = listOf("refs/remotes/origin/master", "refs/remotes/origin/main", "HEAD")
+    .firstOrNull { gitRefExists(it) } ?: "HEAD"
+
+val gitCommitCount = "git rev-list $gitBaseRef --count".execute().toInt()
 
 // 432 is the count of commits before license changed
 val gitCommitCountAfterOss = gitCommitCount - 432
